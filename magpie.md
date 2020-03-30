@@ -1,0 +1,2 @@
+# Magpie
+When it comes to this intelligent black-and-white bird, most people love to hate them. After pigeons, they are one of the most vilified birds in the UK. Reasons for this include their "cheekiness". They are scavengers and collect objects, with a weakness for shiny things.
