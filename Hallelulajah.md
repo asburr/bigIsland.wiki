@@ -113,7 +113,6 @@ The CLI has a machine mode (M) and a human mode (H), the human mode sends verbos
 # What are all of the database commands?
 
 Lexically, the commands are a single character and any parameters are comma separated. A comma in the key is escaped using a backslash, but no escaping is needed in the data.
-<details><summary>Comment</summary><p><u>Escape is not implemented!</u></p></details>
 
 | Command | Description | Prerequisites |
 | - | - | - |
