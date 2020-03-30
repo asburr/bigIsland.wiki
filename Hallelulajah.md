@@ -1,4 +1,5 @@
-<details ><summary>Comment</summary><p><u>Comments are throughout this document, clicking on the Comment reveals the comment block.</u></p></details>
+<details><summary>Comment</summary><u>Comments are throughout this document, clicking on the Comment reveals the comment block.</u></details>
+
 # Hallelulajah
 ## Introduction
 Hallelulajah is a concurrent (non-locking) database residing in-memory with a persistent copy maintained on disk.
@@ -25,6 +26,7 @@ When combining the journals into a chronological order, the journals from differ
 ## How to backup the database, how are new changes ignored?
 A backup is to take a copy of the values stored in the database for a particular point in time, while ignoring changes that occur while the backup process is ongoing.
 <details><summary>Comment</summary><p><u>Currently, the backup and journaling are both every 150ms; only when there are journals does this occur but the backup too occurs every 150ms. The backup needs to occur less frequently, and need to be a configurable time period but not a time of day; TOD assumes off hour backups when the database is less busy, but this database is designed to be busy all the time 24/7 and backups to be part of the normal processing.</u></p></details>
+
 ### What is wrong with directly copying the database to disk?
 When thinking about how to backup the database, one immediate thought is to pause the database, to prevent changes, and walk through the database, copying the data to disk. Let’s look at the two problems with this strategy.
 
@@ -146,11 +148,13 @@ two
 </pre>
 # Bulk processing using the Command File Interface.
 <details><summary>Comment</summary><p>CFI is not implemented!</p></details>
+
 The Command File Interface (CFI) uses multiple connections to the database to provide faster loading. The commands are not performed in the order found in the file. Multiple blocks of commands are read from the file, each block is processed sequentially over a different connection to the database. This is why the requests are not processed in the order they appear in the file, and if ordering is important then CFI is not to be used.
 
 The CFI also has the same asynchronous communication of the machine mode in the CLI, the next request is sent without waiting for the response to previous requests.
 # Spawning of databases to process more or less data.
 <details><summary>Comment</summary><p><u>Spawning databases and the Controller are not implemented!</u></p></details>
+
 ## Addressing overload by spawning of databases to expand the cluster.
 A database is overloaded when it is at capacity; the memory is at more than 90% used, or the cpu(s) is at more than 90% busy.
 
@@ -162,10 +166,12 @@ A database is underloaded when the memory is at less than 10%, or the cpu(s) is 
 
 The underloaded database makes a request to a controller. The cluster can be shrunk when the underloaded database is one of the pair of destination databases in a subcluster. The controller creates a new database to replace the subcluster. The data is combined out of the pair of databases, and put into the new database. The subcluster is removed by decommissioning the distribution database and the two destination databases; replaced by the one new database.
 # Ingesting different data formats.
-<mark><details><summary>Comment</summary><p><u>Ingests are not implemented!<br>Expand this section, build the ingest engine for text and XML and JSON and protobuf file formats.</u></p></details></mark>
+<details><summary>Comment</summary><p><u>Ingests are not implemented!<br>Expand this section, build the ingest engine for text and XML and JSON and protobuf file formats.</u></p></details>
+
 Use the StartElement and EndElement structure to discover the data values. Have a mapping of fields to table Add examples.
 # Analytics across the cluster.
 <details><summary>Comment</summary><p><u>Analytics are not implemented!</u></p></details>
+
 Analytics are follow-on queries that join data from different tables to create a flat data structure that has all the data in the one table.
 
 For example, here is an analytic that enriches Truck’s GPS coordinates with the City and Country, and creates the truckGPSCityCountry database.
