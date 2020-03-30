@@ -7,6 +7,7 @@ Hallelulajah is a concurrent (non-locking) database residing in-memory with a pe
 Hallelujah was created as a training exercise during a one week professional development period during the COVID-19 pandemic of March, 2020. Hallelujah is written in Java.
 
 Concurrent means multiple clients operate over the same data at the same time without waiting for each other. This concurrency is provided by the standard Java data structure called concurrentSkipList.
+
 A memory resident database means the user actions change memory without using any other input and output devices such as the disk and the network. Memory is used because it has a low latency i.e. users of the database get a fast response.
 
 A persistence database means an ability for the database to rebuild itself after a failure of the host. The database maintains two files on disk: A backup file is all of the add commands needed to re-create the data from the time of the last backup; A journal file is all of the client's actions, and is used to re-do the changes to the data from the time of the last backup.
