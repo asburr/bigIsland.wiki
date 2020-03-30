@@ -44,7 +44,10 @@ When combining the journals into a chronological order, the journals from differ
 ## How to backup the database, how are new changes ignored?
 
 A backup is to take a copy of the values stored in the database for a particular point in time, while ignoring changes that occur while the backup process is ongoing.
-<details><summary>Comment</summary><p><u>Currently, the backup and journaling are both every 150ms; only when there are journals does this occur but the backup too occurs every 150ms. The backup needs to occur less frequently, and need to be a configurable time period but not a time of day; TOD assumes off hour backups when the database is less busy, but this database is designed to be busy all the time 24/7 and backups to be part of the normal processing.</u></p></details>
+
+The journaling is written to disk every 150ms; only when there are journals does this occur.
+
+The backups occur less frequently, and are a configurable time period but not a time of day; TOD assumes off hour backups, when the database is less busy but this database is designed to be busy all the time; and backups to be part of the normal processing.
 
 ### What is wrong with directly copying the database to disk?
 
