@@ -1,6 +1,14 @@
 # Docker
 
-Docker is another virtual environment, who needs another VM? Docker provides the ability to run the Linux and Windows and MaxOS environment on Linux and Windows devices. Docker provides the configuration tools to re-create the same environment on different environments. Docker provides containers, each being separate environments in which one or more applications can run independently on the same device. Images of the docker containers are shared to enable fast and simple setup of systems. Development and production share the same device, development being in one container and production being in another. Containers can have different versions of an environment, development can have the newer version while production has the stable version. Integration tools manage product releases in Docker images, deploying the image first to development, then testing, and then production.
+Docker provides images that are shared to enable fast and simple and reliable setup of applications.
+
+Docker is the means to package an operating environment, these environments are self contained and hence they are named Container. The two supported Containers types are Linux and Windows. Containers use the underlying Operating System resources and drivers, so Windows containers need to run on Windows, and Linux containers need to run on Linux. There is no exception, for example, there is a Linux Docker for Windows and Mac, it runs the Containers in a Linux Virtual Machine so the containers are still running on Linux and indirectly on the hosting Windows and Mac.
+
+Docker is used for the packaging of applications. To reliably deploy a fully tested environment onto a machine that otherwise is not configured to support the application that is being deployed. Containers have other benefits but they are overshadowed by the reliable packaging of applications.
+
+A Container is also an independent environment; A problem in one Container does not interfere with an application running in another Container.
+
+A Container can have different versions of an environment running on the same host. For example, a development and production environment may share the same device, development being in one container and production being in another. Development has the newer environment. Production has the well tested older version of the environment. Integration tools manage product releases in Container images, deploying the image first to development, testing, and then production.
 
 # Install Docker service
 
