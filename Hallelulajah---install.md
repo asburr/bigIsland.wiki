@@ -26,7 +26,82 @@ sudo usermod -aG docker asburr
 ```
 
 # Check that docker is running
+
+Docker "run" downloads the image from Docker Hub, run it again to see it run without the downloading. 
 ```sh
 docker info
+docker run hello-world
+docker run hello-world
+# Search hub
+docker search hello-world
+# list locally installed images
+docker images
+docker image rm IMAGE <image>
 ```
+
+# Containers
+
+```sh
+# Start a container running image(ubuntu), interactively (-i) with a console/tty (-t), use the bash shell,
+docker run -it ubuntu /bin/bash
+```
+
+What containers are running and attach?
+```sh
+docker ps –as
+CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS            PORTS               NAMES               SIZE
+57d07bd4d345        ubuntu              "/bin/bash"         53 seconds ago      Up 52 seconds     boring_khorana      0B (virtual 64.2MB)
+
+docker attach 57d07bd4d345
+root@57d07bd4d345:/#
+```
+
+Restart a suspended container, remove, and start a new.
+```sh
+# Restart
+docker start <containerId>
+# remove
+docker container rm <containerId>
+# remove all containers
+docker container rm $(docker ps –a –q)
+# Start a new container
+docker run [options] <image> [command] [argument]
+# nicely stop a container.
+docker stop --time=20 container_id
+# quickly stop a container
+docker kill container_id
+```
+
+# networking in Docker
+
+Use "host" network to have the container use the same network as the host.
+Note: use "bash" when running a console.
+
+Docker creates three networks automatically on install: bridge, none, and host.
+
+```sh
+docker network ls
+docker network inspect host
+docker network inspect bridge
+```
+
+# host
+
+"host" is the host’s network. The configuration inside the container matches the configuration outside the container.
+
+# bridge
+
+"bridge" is connected to by default. Run ifconfig on the Linux host to view the bridge network.
+You must connect containers with the --link option in your docker run command. It’s better to define your own networks.
+
+## Building a bridge network.
+
+```sh
+docker network create --driver bridge my_isolated_bridge_network
+3b7e1ad19ee8bec9628b18f9f3691adecd2ea3395ec248f8fa57a2ec85aa71c1
+```
+
+# none
+
+"None" is a local loopback interface (i.e., no external network interface).
 
