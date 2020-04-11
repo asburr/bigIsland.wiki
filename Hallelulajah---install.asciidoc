@@ -79,8 +79,10 @@ docker commit <container id> <image name>
 
 # networking in Docker
 
-Use "host" network to have the container use the same network as the host.
-Note: use "bash" when running a console.
+In order to connect to the host's network from within a Container and install the network applications, use the --net=host option and start a bash session:
+```sh
+docker run -it --net=host ubuntu /bin/bash
+```
 
 Docker creates three networks automatically on install: bridge, none, and host.
 
