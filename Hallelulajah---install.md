@@ -71,6 +71,11 @@ docker stop --time=20 container_id
 # quickly stop a container
 docker kill container_id
 ```
+# Creating a new image
+
+```sh
+docker commit <container id> <image name>
+```
 
 # networking in Docker
 
@@ -89,10 +94,36 @@ docker network inspect bridge
 
 "host" is the host’s network. The configuration inside the container matches the configuration outside the container.
 
+Host is needed to connect the container to the host's network for when creating a new image by installing packages from the host's network.
+```sh
+# Start with the default ubuntu image.
+docker run -it --net=host ubuntu /bin/bash
+apt-get update
+# install the networking packages.
+apt-get install iputils-ping
+apt-get install net-tools
+# test them
+ping www.google.ca
+ifconfig
+exit
+# Create a new image.
+docket commit ubuntu-network $(docker ps -l -q)
+```
+
 # bridge
 
 "bridge" is connected to by default. Run ifconfig on the Linux host to view the bridge network.
 You must connect containers with the --link option in your docker run command. It’s better to define your own networks.
+
+For example,
+```sh
+docker run -it --net=bridge --name=A1 ubuntu-ping /bin/bash
+$
+docker run -it --net=bridge --link=A1 --name=A2 ubuntu-ping /bin/bash
+$ ping A1
+PING A1 (172.17.0.2) 56(84) bytes of data.
+64 bytes from A1 (172.17.0.2): icmp_seq=1 ttl=64 time=0.184 ms
+```
 
 ## Building a bridge network.
 
