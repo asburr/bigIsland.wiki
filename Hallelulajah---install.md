@@ -2,8 +2,6 @@
 
 <details><summary>TODO Overlay</summary><u>Figure out how overlaid networks works across multiple hosts, document it.</u></details>
 
-<details><summary>TODO Volume</summary><u>Figure out how volumes work, document it.</u></details>
-
 Docker provides images, Containers, and networks. Images enable fast and simple and reliable setup of Containers. Containers are one or more applications running a self contained Image. Networks provide a communication channel between Containers that connect to that network. A network can span hosts, providing Container communication across many hosts. A host can have many networks to provide  clusters on the same host.
 
 Image is the means to package an operating environment. These environments are self contained, a running version of an Image is called a Container. Images and Containers reliably deploy a fully tested environment onto a machine that otherwise is not configured to support the application.
@@ -317,6 +315,29 @@ docker network create -d overlay --subnet=192.168.10.0/25 --subnet=192.168.20.0/
 iptables -t nat -L -n
 ```
 
-# none
+## none
 
 "None" is a local loopback interface (i.e., no external network interface).
+
+# Volume
+
+## Temporary file system
+
+If you’re running Docker on Linux, tmpfs mounts is an option. When you create a container with a tmpfs mount, the container can create files outside the container’s writable layer.
+
+```sh
+docker run -d -it --name tmptest --mount type=tmpfs,destination=/app bash
+docker container stop tmptest
+docker container rm tmptest
+```
+
+## Disk file system
+
+```sh
+# Create directory on host,
+mkdir -p /data
+# Create docker volume over directory,
+docker volume create --driver local --opt type=none --opt device=/data --opt o=bind --name=test
+# Mount /data to /mymount in Container
+docker run -it --mount source=test,target=/mymount bash
+```
