@@ -1,16 +1,21 @@
 # Docker
 
-Docker provides images that are shared to enable fast and simple and reliable setup of applications.
+<details><summary>TODO Overlay</summary><u>Figure out how overlaid networks works across multiple hosts, document it.</u></details>
+<details><summary>TODO Volume</summary><u>Figure out how volumes work, document it.</u></details>
 
-Docker is the means to package an operating environment, these environments are self contained and hence they are named Container. The two supported Containers types are Linux and Windows. Containers use the underlying Operating System resources and drivers, so Windows containers need to run on Windows, and Linux containers need to run on Linux. There is no exception, for example, there is a Linux Docker for Windows and Mac, it runs the Containers in a Linux Virtual Machine so the containers are still running on Linux and indirectly on the hosting Windows and Mac.
+Docker provides images, Containers, and networks. Images enable fast and simple and reliable setup of Containers. Containers are one or more applications running a self contained Image. Networks provide a communication channel between Containers that connect to that network. A network can span hosts, providing Container communication across many hosts. A host can have many networks to provide  clusters on the same host.
 
-Docker is used for the packaging of applications. To reliably deploy a fully tested environment onto a machine that otherwise is not configured to support the application that is being deployed. Containers have other benefits but they are overshadowed by the reliable packaging of applications.
+Image is the means to package an operating environment. These environments are self contained, a running version of an Image is called a Container. Images and Containers reliably deploy a fully tested environment onto a machine that otherwise is not configured to support the application.
 
-A Container is also an independent environment; A problem in one Container does not interfere with an application running in another Container.
+Containers use directly the underlying Operating System resources and drivers. This makes Containers a lightweight environment, without the overhead of a full virtual environment. Directly using the operating systems does tie the Linux Images to run in Containers on Linux hosts, and Windows Images to run in Containers on Windows hosts. There is no exception, consider the Linux Docker which runs on Windows and Mac hosts, the Linux Container runs in a full Linux Virtual Machine (VM) and the VM runs on the Windows/Mac host.
 
-A Container can have different versions of an environment running on the same host. For example, a development and production environment may share the same device, development being in one container and production being in another. Development has the newer environment. Production has the well tested older version of the environment. Integration tools manage product releases in Container images, deploying the image first to development, testing, and then production.
+Containers run there own image that is separate from the image running in other containers on the same host. Separate images means a problem is a container does not affect another Container. Separate images means each Container can run a different version of an image, on the same host. For example, a development image and production image may run in two containers on the same host. Integration tools can manage product releases in Container images, deploying the image first to development, testing, and then production.
 
-# Install Docker service
+Networks are provided by Docker. Docker configures the underlining operating system to provide IP communication between Containers on different hosts and also between containers on the same host.
+
+File system is provided by Docker. Docker  
+
+# Installing Docker on Ubuntu
 
 ```sh
 sudo apt update
