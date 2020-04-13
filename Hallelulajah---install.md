@@ -1,6 +1,7 @@
 # Docker
 
 <details><summary>TODO Overlay</summary><u>Figure out how overlaid networks works across multiple hosts, document it.</u></details>
+
 <details><summary>TODO Volume</summary><u>Figure out how volumes work, document it.</u></details>
 
 Docker provides images, Containers, and networks. Images enable fast and simple and reliable setup of Containers. Containers are one or more applications running a self contained Image. Networks provide a communication channel between Containers that connect to that network. A network can span hosts, providing Container communication across many hosts. A host can have many networks to provide  clusters on the same host.
