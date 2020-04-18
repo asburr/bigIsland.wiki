@@ -52,102 +52,6 @@ docker info
 docker run -it --net=host --config-file=docker.json ubuntu /bin/bash
 ```
 
-Allowed configuration options on Linux
-```json
-{
-	"authorization-plugins": [],
-	"data-root": "",
-	"dns": [],
-	"dns-opts": [],
-	"dns-search": [],
-	"exec-opts": [],
-	"exec-root": "",
-	"experimental": false,
-	"features": {},
-	"storage-driver": "",
-	"storage-opts": [],
-	"labels": [],
-	"live-restore": true,
-	"log-driver": "json-file",
-	"log-opts": {
-		"max-size": "10m",
-		"max-file":"5",
-		"labels": "somelabel",
-		"env": "os,customer"
-	},
-	"mtu": 0,
-	"pidfile": "",
-	"cluster-store": "",
-	"cluster-store-opts": {},
-	"cluster-advertise": "",
-	"max-concurrent-downloads": 3,
-	"max-concurrent-uploads": 5,
-	"default-shm-size": "64M",
-	"shutdown-timeout": 15,
-	"debug": true,
-	"hosts": [],
-	"log-level": "",
-	"tls": true,
-	"tlsverify": true,
-	"tlscacert": "",
-	"tlscert": "",
-	"tlskey": "",
-	"swarm-default-advertise-addr": "",
-	"api-cors-header": "",
-	"selinux-enabled": false,
-	"userns-remap": "",
-	"group": "",
-	"cgroup-parent": "",
-	"default-ulimits": {
-		"nofile": {
-			"Name": "nofile",
-			"Hard": 64000,
-			"Soft": 64000
-		}
-	},
-	"init": false,
-	"init-path": "/usr/libexec/docker-init",
-	"ipv6": false,
-	"iptables": false,
-	"ip-forward": false,
-	"ip-masq": false,
-	"userland-proxy": false,
-	"userland-proxy-path": "/usr/libexec/docker-proxy",
-	"ip": "0.0.0.0",
-	"bridge": "",
-	"bip": "",
-	"fixed-cidr": "",
-	"fixed-cidr-v6": "",
-	"default-gateway": "",
-	"default-gateway-v6": "",
-	"icc": false,
-	"raw-logs": false,
-	"allow-nondistributable-artifacts": [],
-	"registry-mirrors": [],
-	"seccomp-profile": "",
-	"insecure-registries": [],
-	"no-new-privileges": false,
-	"default-runtime": "runc",
-	"oom-score-adjust": -500,
-	"node-generic-resources": ["NVIDIA-GPU=UUID1", "NVIDIA-GPU=UUID2"],
-	"runtimes": {
-		"cc-runtime": {
-			"path": "/usr/bin/cc-runtime"
-		},
-		"custom": {
-			"path": "/usr/local/bin/my-runc-replacement",
-			"runtimeArgs": [
-				"--debug"
-			]
-		}
-	},
-	"default-address-pools":[
-		{"base":"172.80.0.0/16","size":24},
-		{"base":"172.90.0.0/16","size":24}
-	]
-}
-```
-
 # Containers
 
 ```sh
@@ -180,30 +84,10 @@ docker stop --time=20 container_id
 # quickly stop a container
 docker kill container_id
 ```
-# Creating a new image
 
-```sh
-docker commit <container id> <image name>
-# See below the creation of the network image.
-docker commit $(docker ps -l -q) ubuntu-network
-```
+# Creating an image without and with Dockerfile
 
-# Networking in Docker
-
-Docker network choices are: bridge, none, and host. Default is called docker0 bridge networking; It is a bridge between the containers.
-
-Docker commands for networking,
-```sh
-# List the active networks
-docker network ls
-# Inspect a network.
-docker network inspect host
-docker network inspect bridge
-```
-
-## Create an image with network utils.
-
-Firstly use the host network (--net=host) to create an image containing the networking commands.
+## Create an image with network utils without Dockerfile
 
 ```sh
 # Start with the default ubuntu image.
@@ -223,9 +107,51 @@ ifconfig
 ip route
 exit
 # Create a new image, with the network packages.
-docker commit $(docker ps -l -q) ubuntu-network
+$docker commit $(docker ps -l -q) ubuntu-network
 # Drop the container.
-docker rm $(docker ps -l -q)
+$docker rm $(docker ps -l -q)
+$ docker images
+REPOSITORY          TAG                 IMAGE ID            CREATED              SIZE
+ubuntu-network      latest              97366df8578d        About a minute ago   97.5MB
+```
+
+## Image automation using Dockerfile
+
+A Dockerfile is there to captured the instructions to create the image, and to start the command that are to run in the container.
+```sh
+# Dockerfile_network
+FROM ubuntu
+RUN apt-get --assume-yes update \
+ && apt-get --assume-yes install iputils-ping \
+ && apt-get --assume-yes install net-tools \
+ && apt install iftop \
+ && apt install vnstat \
+ && apt install iproute2
+
+# target image (-t), specify the host's network (--network host) to download , 
+$ docker build -t ubuntu-network -f Dockerfile_network --network host .
+$ docker images
+REPOSITORY          TAG                 IMAGE ID            CREATED              SIZE
+ubuntu-network      latest              97366df8578d        About a minute ago   97.5MB
+# test the image,
+$ docker run -ti ubuntu-network bash
+ping -c2 www.google.ca
+root@0c17b71b16a9:/# ifconfig
+root@0c17b71b16a9:/# ip route
+root@0c17b71b16a9:/# exit
+```
+
+# Networking in Docker
+
+Docker network choices are: bridge, none, and host. Default is called docker0 bridge networking; It is a bridge between the containers.
+
+Docker commands for networking,
+```sh
+# List the active networks
+docker network ls
+# Inspect a network.
+docker network inspect host
+docker network inspect bridge
 ```
 
 ## Bridge
@@ -341,3 +267,4 @@ docker volume create --driver local --opt type=none --opt device=/data --opt o=b
 # Mount /data to /mymount in Container
 docker run -it --mount source=test,target=/mymount bash
 ```
+
