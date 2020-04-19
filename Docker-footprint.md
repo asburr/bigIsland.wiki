@@ -1,4 +1,4 @@
-# Docker performance
+# Docker footprint
 
 ## Memory usage per container.
 
