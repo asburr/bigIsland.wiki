@@ -1,8 +1,11 @@
 # Docker footprint
 
-## Memory usage per container.
+30 to 40 M of memory is reserved when starting a basic Ubuntu container.
 
-Each container spawns two processes on Unix. An example is below.
+# Container processes.
+
+Each container spawns two processes on Unix. These processes are called the containerd-shim and the docker run command that is we used to start the container. The containerd-shim runs as root.
+
 ```sh
 # Run the container,
 $ docker run -ti ubuntu-network bash
@@ -27,40 +30,32 @@ asburr   19200  8675  0 21:34 pts/3    00:00:00 docker run -ti ubuntu-network ba
 root     19236  1549  0 21:34 ?        00:00:00 containerd-shim -namespace moby -workdir /var/lib/containerd/io.containerd.runtime.v1.linux/moby/01f099f45def1b97630ff4699eed7868256c94980f059ca6f5723dec67814838 -address /run/containerd/containerd.sock -containerd-binary /usr/bin/containerd -runtime-root /var/run/docker/runtime-runc
 ```
 
-The two containerd-shim are mapping some of the same memory. Here's the two pmap, the start of the map are the addresses, the addresses are different starting at the sized map of 35908. Totaling this memory is 36052 kb, or 36 mb 
-```sh
-19236:   containerd-shim -namespace moby -wor|  18771:   containerd-shim -namespace moby -wo
-  Address           Kbytes     RSS   Dirty Mode|  Address           Kbytes     RSS   Dirty Mod
-  0000000000400000    2676    2516       0 r-x-|  0000000000400000    2676    2516       0 r-x
-  0000000000400000       0       0       0 r-x-|  0000000000400000       0       0       0 r-x
-  000000000069d000    3192    2764       0 r---|  000000000069d000    3192    2704       0 r--
-  000000000069d000       0       0       0 r---|  000000000069d000       0       0       0 r--
-  00000000009bb000     112     108      28 rw--|  00000000009bb000     112     108      28 rw-
-  00000000009bb000       0       0       0 rw--|  00000000009bb000       0       0       0 rw-
-  00000000009d7000     124      48      48 rw--|  00000000009d7000     124      44      44 rw-
-  00000000009d7000       0       0       0 rw--|  00000000009d7000       0       0       0 rw-
-  000000c000000000    2048     880     700 rw--|  000000c000000000    2048     840     652 rw-
-  000000c000000000       0       0       0 rw--|  000000c000000000       0       0       0 rw-
-  000000c000200000   63488       0       0 rw--|  000000c000200000   63488       0       0 rw-
-  000000c000200000       0       0       0 rw--|  000000c000200000       0       0       0 rw-
-  00007f6123e62000   35908     392     392 rw--|  00007fd351a2e000   35908     388     388 rw-
-  00007f6123e62000       0       0       0 rw--|  00007fd351a2e000       0       0       0 rw-
-  00007ffd257de000     132      16      16 rw--|  00007fffbbacc000     132      12      12 rw-
-  00007ffd257de000       0       0       0 rw--|  00007fffbbacc000       0       0       0 rw-
-  00007ffd2591a000      12       0       0 r---|  00007fffbbb04000      12       0       0 r--
-  00007ffd2591a000       0       0       0 r---|  00007fffbbb04000       0       0       0 r--
-  00007ffd2591d000       8       4       0 r-x-|  00007fffbbb07000       8       4       0 r-x
-  00007ffd2591d000       0       0       0 r-x-|  00007fffbbb07000       0       0       0 r-x
-  ffffffffff600000       4       0       0 r-x-|  ffffffffff600000       4       0       0 r-x
-  ffffffffff600000       0       0       0 r-x-|  ffffffffff600000       0       0       0 r-x
-  ---------------- ------- ------- -------     |  ---------------- ------- ------- -------
-  total kB          107704    6728    1184     |  total kB          107704    6616    1124 
-```
+# Footprints
 
-The two containers have no common addresses and the memory in each of these containers is 1006988kb and 933256kb, 1006mb and 933mb, about one GB each.
 ```sh
-19200:   docker run -ti ubuntu-network bash  |  18732:   docker run -ti ubuntu-network bash 
-  Address           Kbytes     RSS   Dirty Mode|  Address           Kbytes     RSS   Dirty Mod
-....delete the addresses, there were a lot and they are all different addresses with nothing common.
-total kB         1006988   63960   27556     |  total kB          933256   63788   27452
+# Before starting the containers,
+$ free
+              total        used        free      shared  buff/cache   available
+Mem:        7721960     2049172     3587424      477152     2085364     4926792
+Swap:      15871996           0    15871996
+# After one container, +32644kb (32mb)
+$ free
+              total        used        free      shared  buff/cache   available
+Mem:        7721960     2081816     3480972      478752     2159172     4892108
+Swap:      15871996           0    15871996
+# After second container, +39380kb (39mb)
+$ free
+              total        used        free      shared  buff/cache   available
+Mem:        7721960     2121196     3432808      486632     2167956     4844592
+Swap:      15871996           0    15871996
+# After shutdown of second container, −31000kb (31mb)
+$ free
+              total        used        free      shared  buff/cache   available
+Mem:        7721960     2090196     3462372      488144     2169392     4874220
+Swap:      15871996           0    15871996
+# After shutdown of all containers, −30248kb (30mb)
+$ free
+              total        used        free      shared  buff/cache   available
+Mem:        7721960     2059948     3490548      490344     2171464     4902372
+Swap:      15871996           0    15871996
 ```
