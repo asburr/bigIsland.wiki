@@ -65,7 +65,9 @@ foo.example.com
 bar.example.com
 ```
 
-Playbook starts with ---. then scope play to hosts.
+Playbooks are written in YAML which is a JSON like structure comprising of lists and dictionaries. YAML documents optionally start and end with the YAML start document, "---". Generally, YAML documents start with a list. A list is lines beginning at the same indentation level starting with a "- ". The abbreviated form is ['item1','item2']. A dictionary entry is, key: value, abbreviated to, {'key': 'value'}. Space indicates nesting, list and dictionary is not to be mixed at the same indentation. ['item1', 'key': 'value'], should be, ['item1', {'key':'value'}].
+
+Here's an example that start with a list containing a dictionary with keys: name; host; and, tasks. Tasks is a list containing a dictionary with keys: name; and, copy. copy is a dictionary with keys: content; and, dest.
 ```sh
 $ vi HelloWorld.yml
 ---
@@ -79,5 +81,19 @@ $ vi HelloWorld.yml
 $ ansible-playbook HelloWorld.yml
 $ cat /tmp/testfile.txt
 hello world
+```
+YAML is supported in Python.
+```sh
+$ vi helloworld.py
+import yaml
+import pprint
+if __name__ == '__main__':
+    pprint.pprint(yaml.load(open("HelloWorld.yaml", 'r')))
+$ python helloworld.py
+[{'hosts': 'all',
+  'name': 'This is a hello-world example',
+  'tasks': [{'copy': {'content': 'hello worldn', 'dest': '/tmp/testfile.txt'},
+             'name': 'Create a file called /tmp/testfile.txt with the content '
+                     'hello world.'}]}]
 ```
 
