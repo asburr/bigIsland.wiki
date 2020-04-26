@@ -53,3 +53,31 @@ host2 | SUCCESS => {
     "ping": "pong"
 }
 ```
+
+## Ansible playbooks
+
+A playbook is a YAML file containing a series of procedures that should be automated.
+
+Hosts can be aliased in ansible/hosts file.
+```sh
+[webservers]
+foo.example.com
+bar.example.com
+```
+
+Playbook starts with ---. then scope play to hosts.
+```sh
+$ vi HelloWorld.yml
+---
+- name: This is a hello-world example
+  hosts: all
+  tasks:
+    - name: Create a file called '/tmp/testfile.txt' with the content 'hello world'.
+      copy:
+        content: hello worldn
+        dest: /tmp/testfile.txt
+$ ansible-playbook HelloWorld.yml
+$ cat /tmp/testfile.txt
+hello world
+```
+
