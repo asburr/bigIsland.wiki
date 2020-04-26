@@ -1,112 +1,194 @@
 # kubernetes
 
-# Pods
+# Node
 
-A pod is one or more containers and their shared volumes.
+A Node creates one or more Pods.
 
-Pods are temporal, created and destroyed routinely.
+Nodes are temporal, can be created and destroyed by Controllers.
 
-As a pod is created it is assigned a new IP address (localhost-based), UID, and port.
+# Pod
+
+A pod is an atomic unit that runs one or more containers.These containers share resources such as file volumes and network interfaces in common.
+
+Pods are the basic unit of scheduling in Kubernetes: all containers in a pod are guaranteed to run on the same node that the pod is scheduled on. Pods are temporal, created and destroyed routinely by Controllers.
+
+As a pod is created it is assigned a new IP address (localhost-based), UID, and port. A pod on one node should be able to access a pod on another node using the pod’s IP. Containers on a single node can communicate easily through a local interface. Communication between pods is more complicated, however, and requires a separate networking component that can transparently route traffic from a pod on one node to a pod on another.
 
 A pod is self contained, with communication between containers in the same pod. 
 
-# Services
+# Flannel
+
+Flannel is a virtual network that attaches IP addresses to containers
+
+The first task initializes the cluster by running kubeadm init. Passing the argument --pod-network-cidr=10.244.0.0/16 specifies the private subnet that the pod IPs will be assigned from. Flannel uses the above subnet by default; we’re telling kubeadm to use the same subnet.
+
+The second task creates a .kube directory at /home/ubuntu. This directory will hold configuration information such as the admin key files, which are required to connect to the cluster, and the cluster’s API address.
+
+The third task copies the /etc/kubernetes/admin.conf file that was generated from kubeadm init to your non-root user’s home directory. This will allow you to use kubectl to access the newly-created cluster.
+
+The last task runs kubectl apply to install Flannel. kubectl apply -f descriptor.[yml|json] is the syntax for telling kubectl to create the objects described in the descriptor.[yml|json] file. The kube-flannel.yml file contains the descriptions of objects required for setting up Flannel in the cluster.
+
+```sh
+$ vi ~/kube-cluster/master.yml
+- hosts: master
+  become: yes
+  tasks:
+    - name: initialize the cluster
+      shell: kubeadm init --pod-network-cidr=10.244.0.0/16 >> cluster_initialized.txt
+      args:
+        chdir: $HOME
+        creates: cluster_initialized.txt
+
+    - name: create .kube directory
+      become: yes
+      become_user: ubuntu
+      file:
+        path: $HOME/.kube
+        state: directory
+        mode: 0755
+
+    - name: copy admin.conf to user's kube config
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/ubuntu/.kube/config
+        remote_src: yes
+        owner: ubuntu
+
+    - name: install Pod network
+      become: yes
+      become_user: ubuntu
+      shell: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/a70459be0084506e4ec919aa1c114638878db11b/Documentation/kube-flannel.yml >> pod_network_setup.txt
+      args:
+        chdir: $HOME
+        creates: pod_network_setup.txt
+```
+
+```sh
+$ kubectl get nodes
+```
+
+## Nodes
+
+On master get join command, run command on all workers when node not already joined.
+ 
+```sh
+$ vi ~/kube-cluster/workers.yml
+- hosts: master
+  become: yes
+  gather_facts: false
+  tasks:
+    - name: get join command
+      shell: kubeadm token create --print-join-command
+      register: join_command_raw
+
+    - name: set join command
+      set_fact:
+        join_command: "{{ join_command_raw.stdout_lines[0] }}"
+
+
+- hosts: workers
+  become: yes
+  tasks:
+    - name: join cluster
+      shell: "{{ hostvars['master'].join_command }} >> node_joined.txt"
+      args:
+        chdir: $HOME
+        creates: node_joined.txt
+```
+
+# Service
 
 One or more pods is a Service.
 
+Services are stable.
 
-# installing
+As a service is created it is assigned a virtual IP address. Users know nothing about the Pod IP addresses as the Service assigns a pod to handle user requests.
 
-## Ansible
+A Service manages availability and prevent bottlenecks.
+
+# controller.
+
+## Ansible installation
 
 ```sh
-$ sudo apt-add-repository ppa:ansible/ansible
-$ sudo apt-get update
-$ sudo apt-get install ansible
-# Check each host is accessible from ansible server, without password.
-$ ssh root@192.0.2.1
-$ ssh root@192.0.2.2
-$ ssh root@192.0.2.3
-$ sudo vi /etc/ansible/hosts
-host1 ansible_ssh_host=192.0.2.1
-host2 ansible_ssh_host=192.0.2.2
-host3 ansible_ssh_host=192.0.2.3
-[servers]
-$ sudo mkdir /etc/ansible/group_vars
-$ sudo vi /etc/ansible/group_vars/servers
----
-ansible_ssh_user: root
-# test it
-$ ansible -m ping all
-host1 | SUCCESS => {
-    "changed": false,
-    "ping": "pong"
-}
+$ vi ~/kube-cluster/hosts
+[masters]
+master ansible_host=master_ip ansible_user=root
 
-host3 | SUCCESS => {
-    "changed": false,
-    "ping": "pong"
-}
+[workers]
+worker1 ansible_host=worker_1_ip ansible_user=root
+worker2 ansible_host=worker_2_ip ansible_user=root
 
-host2 | SUCCESS => {
-    "changed": false,
-    "ping": "pong"
-}
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
 ```
 
-## Ansible playbooks
-
-A playbook is a YAML file containing a series of procedures that should be automated.
-
-Hosts can be aliased in ansible/hosts file.
 ```sh
-[webservers]
-foo.example.com
-bar.example.com
-```
-
-Playbooks are written in YAML which is a JSON like structure comprising of lists and dictionaries. YAML documents optionally start and end with the YAML start document, "---". Generally, YAML documents start with a list. A list is lines beginning at the same indentation level starting with a "- ". The abbreviated form is ['item1','item2']. A dictionary entry is, key: value, abbreviated to, {'key': 'value'}. Space indicates nesting, list and dictionary is not to be mixed at the same indentation. ['item1', 'key': 'value'], should be, ['item1', {'key':'value'}].
-
-Here's an example that start with a list containing a dictionary with keys: name; host; and, tasks. Tasks is a list containing a dictionary with keys: name; and, copy. copy is a dictionary with keys: content; and, dest. The multi lines at the same indent after a bar(|) in name:, the indentation is ignored but no the carriage returns. The multi lines at the same indent after a greater than (>), all but the last carriage return is ignored.
-```sh
-$ vi HelloWorld.yml
----
-- name: |
-    This is a
-    hello-world example
-  hosts: localhost
+$ vi ~/kube-cluster/initial.yml
+- hosts: all
+  become: yes
   tasks:
-    - name: Create a file called '/tmp/testfile.txt' with the content 'hello world'.
-      copy:
-        content: hello worldn
-        dest: /tmp/testfile.txt
-$ ansible-playbook HelloWorld.yml
-[WARNING]: provided hosts list is empty, only localhost is available. Note that the implicit
-localhost does not match 'all'
-PLAY [This is a
-hello-world example] *********************************************************
-TASK [Gathering Facts] ***********************************************************************
-ok: [localhost]
-TASK [Create a file called /tmp/testfile.txt with the content hello world.] ******************
-changed: [localhost]
-PLAY RECAP ***********************************************************************************
-localhost                  : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
-$ cat /tmp/testfile.txt
-hello world
-```
-YAML is supported in Python.
-```sh
-$ vi helloworld.py
-import yaml
-import pprint
-if __name__ == '__main__':
-    pprint.pprint(yaml.load(open("HelloWorld.yaml", 'r')))
-$ python helloworld.py
-[{'desc': 'This is a hello-world example\n',
-  'hosts': 'all',
-  'name': 'This is a\nhello-world example\n',
-  'tasks': [{'copy': {'content': 'hello worldn', 'dest': '/tmp/testfile.txt'},
-             'name': 'Create a file called /tmp/testfile.txt with the content '
-                     'hello world.'}]}]
+    - name: create the 'ubuntu' user
+      user: name=ubuntu append=yes state=present createhome=yes shell=/bin/bash
+
+    - name: allow 'ubuntu' to have passwordless sudo
+      lineinfile:
+        dest: /etc/sudoers
+        line: 'ubuntu ALL=(ALL) NOPASSWD: ALL'
+        validate: 'visudo -cf %s'
+
+    - name: set up authorized keys for the ubuntu user
+      authorized_key: user=ubuntu key="{{item}}"
+      with_file:
+        - ~/.ssh/id_rsa.pub
+$ ansible-playbook -i hosts ~/kube-cluster/initial.yml
 ```
 
+```sh
+$ vi ~/kube-cluster/kube-dependencies.yml
+- hosts: all
+  become: yes
+  tasks:
+   - name: install Docker
+     apt:
+       name: docker.io
+       state: present
+       update_cache: true
+
+   - name: install APT Transport HTTPS
+     apt:
+       name: apt-transport-https
+       state: present
+
+   - name: add Kubernetes apt-key
+     apt_key:
+       url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+       state: present
+
+   - name: add Kubernetes' APT repository
+     apt_repository:
+      repo: deb http://apt.kubernetes.io/ kubernetes-xenial main
+      state: present
+      filename: 'kubernetes'
+
+   - name: install kubelet
+     apt:
+       name: kubelet=1.14.0-00
+       state: present
+       update_cache: true
+
+   - name: install kubeadm
+     apt:
+       name: kubeadm=1.14.0-00
+       state: present
+
+- hosts: master
+  become: yes
+  tasks:
+   - name: install kubectl
+     apt:
+       name: kubectl=1.14.0-00
+       state: present
+       force: yes
+$ ansible-playbook -i hosts ~/kube-cluster/kube-dependencies.yml
+```
