@@ -20,81 +20,7 @@ A pod is self contained, with communication between containers in the same pod.
 
 Flannel is a virtual network that attaches IP addresses to containers
 
-The first task initializes the cluster by running kubeadm init. Passing the argument --pod-network-cidr=10.244.0.0/16 specifies the private subnet that the pod IPs will be assigned from. Flannel uses the above subnet by default; we’re telling kubeadm to use the same subnet.
-
-The second task creates a .kube directory at /home/ubuntu. This directory will hold configuration information such as the admin key files, which are required to connect to the cluster, and the cluster’s API address.
-
-The third task copies the /etc/kubernetes/admin.conf file that was generated from kubeadm init to your non-root user’s home directory. This will allow you to use kubectl to access the newly-created cluster.
-
-The last task runs kubectl apply to install Flannel. kubectl apply -f descriptor.[yml|json] is the syntax for telling kubectl to create the objects described in the descriptor.[yml|json] file. The kube-flannel.yml file contains the descriptions of objects required for setting up Flannel in the cluster.
-
-```sh
-$ vi ~/kube-cluster/master.yml
-- hosts: master
-  become: yes
-  tasks:
-    - name: initialize the cluster
-      shell: kubeadm init --pod-network-cidr=10.244.0.0/16 >> cluster_initialized.txt
-      args:
-        chdir: $HOME
-        creates: cluster_initialized.txt
-
-    - name: create .kube directory
-      become: yes
-      become_user: ubuntu
-      file:
-        path: $HOME/.kube
-        state: directory
-        mode: 0755
-
-    - name: copy admin.conf to user's kube config
-      copy:
-        src: /etc/kubernetes/admin.conf
-        dest: /home/ubuntu/.kube/config
-        remote_src: yes
-        owner: ubuntu
-
-    - name: install Pod network
-      become: yes
-      become_user: ubuntu
-      shell: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/a70459be0084506e4ec919aa1c114638878db11b/Documentation/kube-flannel.yml >> pod_network_setup.txt
-      args:
-        chdir: $HOME
-        creates: pod_network_setup.txt
-```
-
-```sh
-$ kubectl get nodes
-```
-
 ## Nodes
-
-On master get join command, run command on all workers when node not already joined.
- 
-```sh
-$ vi ~/kube-cluster/workers.yml
-- hosts: master
-  become: yes
-  gather_facts: false
-  tasks:
-    - name: get join command
-      shell: kubeadm token create --print-join-command
-      register: join_command_raw
-
-    - name: set join command
-      set_fact:
-        join_command: "{{ join_command_raw.stdout_lines[0] }}"
-
-
-- hosts: workers
-  become: yes
-  tasks:
-    - name: join cluster
-      shell: "{{ hostvars['master'].join_command }} >> node_joined.txt"
-      args:
-        chdir: $HOME
-        creates: node_joined.txt
-```
 
 # Service
 
@@ -107,6 +33,43 @@ As a service is created it is assigned a virtual IP address. Users know nothing 
 A Service manages availability and prevent bottlenecks.
 
 # controller.
+
+# Cronjob
+
+Kubernetes has the idea of running periodically a container. 
+
+```sh
+$ vi application/job/cronjob.yaml
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: hello
+spec:
+  schedule: "*/1 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: hello
+            image: busybox
+            args:
+            - /bin/sh
+            - -c
+            - date; echo Hello from the Kubernetes cluster
+          restartPolicy: OnFailure
+$ kubectl create -f https://k8s.io/examples/application/job/cronjob.yaml
+$ kubectl get cronjob hello
+NAME    SCHEDULE      SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+hello   */1 * * * *   False     0        <none>          10s
+$ kubectl get jobs --watch
+# Replace "hello-4111706356" with the job name in your system
+$ pods=$(kubectl get pods --selector=job-name=hello-4111706356 --output=jsonpath={.items[*].metadata.name})
+$ kubectl logs $pods
+Fri Feb 22 11:02:09 UTC 2019
+Hello from the Kubernetes cluster
+$ kubectl delete cronjob hello
+```
 
 ## Ansible installation
 
@@ -192,3 +155,96 @@ $ vi ~/kube-cluster/kube-dependencies.yml
        force: yes
 $ ansible-playbook -i hosts ~/kube-cluster/kube-dependencies.yml
 ```
+Setup the master node.
+
+The first task initializes the cluster by running kubeadm init. Passing the argument --pod-network-cidr=10.244.0.0/16 specifies the private subnet that the pod IPs will be assigned from. Flannel uses the above subnet by default; we’re telling kubeadm to use the same subnet.
+
+The second task creates a .kube directory at /home/ubuntu. This directory will hold configuration information such as the admin key files, which are required to connect to the cluster, and the cluster’s API address.
+
+The third task copies the /etc/kubernetes/admin.conf file that was generated from kubeadm init to your non-root user’s home directory. This will allow you to use kubectl to access the newly-created cluster.
+
+The last task runs kubectl apply to install Flannel. kubectl apply -f descriptor.[yml|json] is the syntax for telling kubectl to create the objects described in the descriptor.[yml|json] file. The kube-flannel.yml file contains the descriptions of objects required for setting up Flannel in the cluster.
+
+```sh
+$ vi ~/kube-cluster/master.yml
+- hosts: master
+  become: yes
+  tasks:
+    - name: initialize the cluster
+      shell: kubeadm init --pod-network-cidr=10.244.0.0/16 >> cluster_initialized.txt
+      args:
+        chdir: $HOME
+        creates: cluster_initialized.txt
+
+    - name: create .kube directory
+      become: yes
+      become_user: ubuntu
+      file:
+        path: $HOME/.kube
+        state: directory
+        mode: 0755
+
+    - name: copy admin.conf to user's kube config
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/ubuntu/.kube/config
+        remote_src: yes
+        owner: ubuntu
+
+    - name: install Pod network
+      become: yes
+      become_user: ubuntu
+      shell: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/a70459be0084506e4ec919aa1c114638878db11b/Documentation/kube-flannel.yml >> pod_network_setup.txt
+      args:
+        chdir: $HOME
+        creates: pod_network_setup.txt
+$ ansible-playbook -i hosts ~/kube-cluster/master.yml
+```
+
+
+On master get join command, run command on all workers when node not already joined.
+ 
+```sh
+$ vi ~/kube-cluster/workers.yml
+- hosts: master
+  become: yes
+  gather_facts: false
+  tasks:
+    - name: get join command
+      shell: kubeadm token create --print-join-command
+      register: join_command_raw
+
+    - name: set join command
+      set_fact:
+        join_command: "{{ join_command_raw.stdout_lines[0] }}"
+
+
+- hosts: workers
+  become: yes
+  tasks:
+    - name: join cluster
+      shell: "{{ hostvars['master'].join_command }} >> node_joined.txt"
+      args:
+        chdir: $HOME
+        creates: node_joined.txt
+$ ansible-playbook -i hosts ~/kube-cluster/workers.yml
+```
+
+Test the setup,
+```sh
+$ ssh ubuntu@master_ip
+>$ kubectl get nodes
+```
+
+```sh
+# Create a deployment named "nginx" 
+$ kubectl create deployment nginx --image=nginx
+# Run the service, 
+$ kubectl expose deploy nginx --port 80 --target-port 80 --type NodePort
+$ kubectl get services
+
+# Removal
+$ kubectl delete service nginx
+$ kubectl delete deployment nginx
+```
+
