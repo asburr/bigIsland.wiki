@@ -4,8 +4,6 @@
 ## Introduction
 Hallelujah is a concurrent (non-locking) database residing in-memory with a persistent copy maintained on disk.
 
-Hallelujah was created as a training exercise during a one week professional development period during the COVID-19 pandemic of March, 2020. Hallelujah is being rewritten into Python.
-
 Concurrent means multiple clients operate over the same data at the same time without waiting for each other.
 
 A memory resident database means the user actions change memory without using any other input and output devices such as the disk and the network. Memory is used because it has a low latency i.e. users of the database get a fast response.
