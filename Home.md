@@ -1,1 +1,1 @@
-<a href="https://github.com/asburr/bigIsland/README.md">BigIsland</a>
+<a href="https://github.com/asburr/bigIsland/blob/master/README.md">BigIsland</a>
